@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>JP Residency — Guest Registration</title>
+<style>
+  :root{ --accent:#ffd166; --card-bg: rgba(255,255,255,0.06); --muted:#dfeef2; }
+  html,body{ height:100%; margin:0; font-family:Arial,Helvetica,sans-serif; color:#fff; }
+  body{
+    background: linear-gradient(135deg,#071426 0%,#0a2a3a 40%,#123046 100%);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:1024px; margin:20px auto; padding:16px; }
+  header{ text-align:center; font-weight:800; padding:12px; font-size:20px; }
+  .card{ background:var(--card-bg); padding:14px; border-radius:12px; margin-bottom:14px; border:1px solid rgba(255,255,255,0.04); }
+  .page{ display:none; }
+  .active{ display:block; }
+  label{ display:block; margin-top:8px; font-weight:700; color:var(--muted); }
+  input, select, textarea, button{ width:100%; padding:10px; margin-top:6px; border-radius:8px; border:none; font-size:14px; box-sizing:border-box; }
+  input, select, textarea{ background:#fff; color:#000; }
+  textarea{ min-height:80px; resize:vertical; }
+  button{ background:var(--accent); color:#000; font-weight:800; cursor:pointer; }
+  button:hover{ filter:brightness(.95); }
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; }
+  .grid{ display:grid; gap:12px; }
+  .cols-2{ grid-template-columns:1fr 1fr; }
+  @media(max-width:760px){ .cols-2{ grid-template-columns:1fr; } .controls{ flex-direction:column; } }
+  table{ width:100%; border-collapse:collapse; margin-top:12px; background:#fff; color:#000; border-radius:8px; overflow:hidden; }
+  th,td{ border:1px solid #ddd; padding:8px; text-align:center; }
+  .img-thumb{ max-width:220px; border-radius:8px; margin-top:8px; display:block; }
+  .muted{ opacity:0.9; font-size:13px; }
+  .center{ text-align:center; }
+  .hidden{ display:none; }
+  .user-card{ background:#fff; color:#000; padding:10px; border-radius:8px; margin-bottom:8px; }
+  footer{ text-align:center; margin-top:12px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>JP RESIDENCY — GUEST REGISTRATION AND BOOKING FORM</header>
+<div class="wrap">
+
+  <!-- HOME -->
+  <div id="home" class="page active card">
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button onclick="show('newReg')">New Registration</button>
+      <button onclick="show('already')">Already Registered</button>
+      <button onclick="show('owner')">Owner Login</button>
+    </div>
+    <p class="muted center" style="margin-top:10px;">(Owner password is confidential and never shown on the UI.)</p>
+  </div>
+
+  <!-- NEW REGISTRATION -->
+  <div id="newReg" class="page card">
+    <h3 class="center">New Registration</h3>
+    <form id="regForm" onsubmit="return false;">
+      <fieldset class="card"><legend class="muted">Personal Information</legend>
+        <div class="grid cols-2">
+          <label>Full Name <input id="fullName" required></label>
+          <label>Gender <select id="gender"><option>Male</option><option>Female</option><option>Other</option></select></label>
+        </div>
+        <div class="grid cols-2">
+          <label>Phone Number <input id="phone" type="text"></label>
+          <label>Email ID <input id="email" type="email"></label>
+        </div>
+        <label>Address <textarea id="address"></textarea></label>
+        <div class="grid cols-2">
+          <label>ID Type <select id="idType"><option>Aadhar Card</option><option>PAN Card</option><option>Passport</option><option>Driving Licence</option></select></label>
+          <label>ID Number <input id="idNumber" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="card"><legend class="muted">Room Details</legend>
+        <div class="grid cols-2">
+          <label>Date of Living <input id="dateOfLiving" type="date"></label>
+          <label>No. of Guests <select id="guests"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="card"><legend class="muted">Payment Details</legend>
+        <div class="grid cols-2">
+          <label>Room Rent per Month (₹) <input id="rent" required></label>
+          <label>Advance Paid (₹) <input id="advance" required></label>
+        </div>
+        <label>Previous Electric Meter Reading <input id="meter" required></label>
+      </fieldset>
+
+      <fieldset class="card"><legend class="muted">Uploads (required)</legend>
+        <div class="grid cols-2">
+          <label>Upload Aadhaar Image <input id="aadhaarFile" type="file" accept="image/*" required></label>
+          <label>Upload Signature Image <input id="signatureFile" type="file" accept="image/*" required></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="card"><legend class="muted">Set 4-digit Password</legend>
+        <label>Password (4 digits) <input id="pwd" type="password" maxlength="4" required></label>
+      </fieldset>
+
+      <div id="status" class="muted"></div>
+      <div class="controls" style="margin-top:10px;">
+        <button id="submitBtn" onclick="registerSubmit()">Submit Details</button>
+        <button type="button" onclick="show('home')">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- REG CONFIRM -->
+  <div id="confirm" class="page card">
+    <h3 id="welcomeMsg" class="center"></h3>
+    <p class="center muted">YOUR REGISTRATION NUMBER IS <strong id="regNo" style="font-size:20px;"></strong></p>
+    <div class="controls" style="justify-content:center;">
+      <button onclick="sendWhatsApp(CURRENT_REG)">Send Details to Owner (WhatsApp)</button>
+      <button onclick="show('home')">Finish</button>
+    </div>
+  </div>
+
+  <!-- ALREADY REGISTERED -->
+  <div id="already" class="page card">
+    <h3 class="center">Already Registered</h3>
+    <div class="grid cols-2">
+      <label>Registration Number <input id="loginReg"></label>
+      <label>Password <input id="loginPwd" type="password" placeholder="4-digit user password or owner password"></label>
+    </div>
+    <div class="controls" style="margin-top:10px;">
+      <button onclick="alreadyLogin()">Login</button>
+      <button onclick="show('home')">Back</button>
+    </div>
+
+    <div id="userPanel" class="hidden card" style="margin-top:12px;">
+      <h4>User Details</h4>
+      <div id="userInfo"></div>
+
+      <h4 style="margin-top:10px;">Monthly Payments</h4>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <label style="width:220px;">Select Year
+          <select id="yearSel"></select>
+        </label>
+        <label style="width:160px;"><input id="addYear" placeholder="Add year e.g. 2026"></label>
+        <button onclick="addYear()">Add Year</button>
+      </div>
+
+      <table id="payments">
+        <thead><tr><th>Month</th><th>Rent (₹)</th><th>Paid</th></tr></thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="controls" style="margin-top:12px;">
+        <button id="saveBtn" class="hidden" onclick="ownerSave()">Update Your Changes</button>
+        <button onclick="logoutHome()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER -->
+  <div id="owner" class="page card">
+    <h3 class="center">Owner Login</h3>
+    <label>Owner Password <input id="ownerPwd" type="password"></label>
+    <div class="controls" style="margin-top:8px;">
+      <button onclick="ownerLogin()">Login</button>
+      <button onclick="show('home')">Back</button>
+    </div>
+
+    <div id="ownerPanel" class="hidden card" style="margin-top:12px;">
+      <h4>All Registered Users</h4>
+      <div id="allUsers"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>JP Residency — guest registration system</footer>
+
+<script type="module">
+  // firebase modular imports
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, get, child, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+  // ====== Firebase config you provided ======
+  const firebaseConfig = {
+    apiKey: "AIzaSyB-e_jlc5bQHfoGZj75oHh-3Pf6YfP4dl4",
+    authDomain: "jp-residency-7c40a.firebaseapp.com",
+    databaseURL: "https://jp-residency-7c40a-default-rtdb.firebaseio.com",
+    projectId: "jp-residency-7c40a",
+    storageBucket: "jp-residency-7c40a.appspot.com",
+    messagingSenderId: "509355957860",
+    appId: "1:509355957860:web:aa4b3353966dd39f62c971"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const storage = getStorage(app);
+
+  // INTERNAL owner secret (not shown on UI). Change if needed.
+  const OWNER_SECRET = "AMS";
+
+  // state
+  let CURRENT_REG = null;
+  let CURRENT_USER = null;
+  let IS_OWNER_MODE = false;
+
+  // utility show
+  function show(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id !== 'already') document.getElementById('userPanel').classList.add('hidden');
+    if(id !== 'owner') document.getElementById('ownerPanel').classList.add('hidden');
+  }
+  window.show = show;
+
+  // months & init year selector
+  function months(){ return ['January','February','March','April','May','June','July','August','September','October','November','December']; }
+  function initYear(){
+    const sel = document.getElementById('yearSel'); sel.innerHTML='';
+    for(let y=2020;y<=2025;y++){ const o=document.createElement('option'); o.value=o.textContent=y; sel.appendChild(o); }
+    const cy = new Date().getFullYear();
+    if(cy>2025){ const o=document.createElement('option'); o.value=o.textContent=cy; sel.appendChild(o); }
+    sel.value = (cy<=2025?cy:cy);
+  }
+  initYear();
+  window.addYear = () => {
+    const v = parseInt(document.getElementById('addYear').value);
+    if(!v || v < 2000){ alert('Enter valid year'); return; }
+    const sel = document.getElementById('yearSel');
+    for(const o of sel.options) if(parseInt(o.value)===v){ sel.value=v; document.getElementById('addYear').value=''; return; }
+    const opt = document.createElement('option'); opt.value=opt.textContent=v; sel.appendChild(opt); sel.value=v;
+    if(CURRENT_USER) buildPayments(CURRENT_USER, sel.value, IS_OWNER_MODE);
+  };
+
+  // generate unique 4-digit reg
+  async function gen4(){
+    while(true){
+      const n = Math.floor(1000 + Math.random()*9000).toString();
+      const snap = await get(child(ref(db), `users/${n}`));
+      if(!snap.exists()) return n;
+    }
+  }
+
+  // duplicate check by ID number
+  async function isDuplicate(idNumber){
+    if(!idNumber) return false;
+    try{
+      const snap = await get(child(ref(db), 'users'));
+      if(!snap.exists()) return false;
+      const users = snap.val();
+      for(const k in users) if(users[k].idNumber && users[k].idNumber.toString().trim() === idNumber.toString().trim()) return true;
+      return false;
+    }catch(e){ console.error(e); return false; }
+  }
+
+  // upload file
+  async function upload(reg, name, file){
+    const path = sRef(storage, `users/${reg}/${name}_${Date.now()}`);
+    await uploadBytes(path, file);
+    return await getDownloadURL(path);
+  }
+
+  // ===== Registration submit (fixed robust flow) =====
+  async function registerSubmit(){
+    const btn = document.getElementById('submitBtn');
+    const status = document.getElementById('status');
+    try{
+      btn.disabled = true;
+      status.textContent = 'Submitting — please wait...';
+
+      // collect
+      const fullName = (document.getElementById('fullName').value||'').trim();
+      const gender = document.getElementById('gender').value;
+      const phone = (document.getElementById('phone').value||'').trim();
+      const email = (document.getElementById('email').value||'').trim();
+      const address = (document.getElementById('address').value||'').trim();
+      const idType = document.getElementById('idType').value;
+      const idNumber = (document.getElementById('idNumber').value||'').trim();
+      const dateOfLiving = document.getElementById('dateOfLiving').value||'';
+      const guests = document.getElementById('guests').value;
+      const rent = (document.getElementById('rent').value||'').trim();
+      const advance = (document.getElementById('advance').value||'').trim();
+      const meter = (document.getElementById('meter').value||'').trim();
+      const pwd = (document.getElementById('pwd').value||'').trim();
+
+      // validation
+      if(!/^\d{4}$/.test(pwd)){ alert('Password must be exactly 4 digits'); return; }
+      const aadFile = document.getElementById('aadhaarFile').files[0];
+      const sigFile = document.getElementById('signatureFile').files[0];
+      if(!aadFile || !sigFile){ alert('Upload Aadhaar and signature images'); return; }
+
+      // check duplicate
+      if(await isDuplicate(idNumber)){ alert('You have already registered with this ID number'); return; }
+
+      // gen reg
+      const reg = await gen4(); CURRENT_REG = reg;
+
+      // upload images (await ensures no race)
+      const aadURL = await upload(reg, 'aadhaar', aadFile);
+      const sigURL = await upload(reg, 'signature', sigFile);
+
+      // prepare paymentsStatus for years in selector
+      const paymentsStatus = {};
+      const sel = document.getElementById('yearSel');
+      for(const o of sel.options) paymentsStatus[o.value] = Array(12).fill('Not Paid');
+
+      // write to DB
+      await set(ref(db, `users/${reg}`), {
+        fullName, gender, phone, email, address,
+        idType, idNumber, dateOfLiving, guests, rent, advance, meter,
+        aadhaarURL: aadURL, signatureURL: sigURL,
+        paymentsStatus, password: pwd
+      });
+
+      // success
+      document.getElementById('welcomeMsg').textContent = `WELCOME MR. ${fullName.toUpperCase()} TO JP RESIDENCY`;
+      document.getElementById('regNo').textContent = reg;
+      document.getElementById('regForm').reset();
+      show('confirm');
+
+    }catch(err){
+      console.error('register error', err);
+      if(err && err.code && err.code.includes('permission-denied')){
+        alert('Firebase permission denied — check Database/Storage rules.');
+      } else {
+        alert('Registration error: ' + (err.message || err));
+      }
+    } finally {
+      btn.disabled = false;
+      status.textContent = '';
+    }
+  }
+  window.registerSubmit = registerSubmit;
+
+  // ===== Already registered login =====
+  async function alreadyLogin(){
+    try{
+      const reg = (document.getElementById('loginReg').value||'').trim();
+      const pass = (document.getElementById('loginPwd').value||'').trim();
+      if(!reg || !pass){ alert('Enter registration number and password'); return; }
+
+      const snap = await get(child(ref(db), `users/${reg}`));
+      if(!snap.exists()){ alert('Registration not found'); return; }
+      const user = snap.val(); CURRENT_USER = user; CURRENT_REG = reg;
+
+      if(pass === OWNER_SECRET){
+        IS_OWNER_MODE = true;
+        openUser(user, true);
+      } else if(pass === user.password){
+        IS_OWNER_MODE = false;
+        openUser(user, false);
+      } else {
+        alert('Incorrect password');
+      }
+    }catch(err){
+      console.error('login err', err);
+      alert('Login failed: ' + (err.message || err));
+    }
+  }
+  window.alreadyLogin = alreadyLogin;
+
+  // build payments table
+  function buildPayments(userObj, year, ownerEditable){
+    const tbody = document.querySelector('#payments tbody'); tbody.innerHTML = '';
+    const m = months();
+    const arr = (userObj.paymentsStatus && userObj.paymentsStatus[year]) ? userObj.paymentsStatus[year] : Array(12).fill('Not Paid');
+    m.forEach((mn,i)=>{
+      const tr = document.createElement('tr');
+      const checked = (arr[i] && arr[i].toLowerCase().includes('paid')) ? 'checked' : '';
+      const cb = `<input type="checkbox" ${checked} ${ownerEditable?'':'disabled'} data-idx="${i}">`;
+      tr.innerHTML = `<td>${mn} ${year}</td><td>${userObj.rent||''}</td><td>${cb}</td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('saveBtn').classList.toggle('hidden', !ownerEditable);
+  }
+
+  // open user (ownerMode toggles editability)
+  function openUser(userObj, ownerMode){
+    IS_OWNER_MODE = ownerMode;
+    document.getElementById('userPanel').classList.remove('hidden');
+    const info = document.getElementById('userInfo');
+    info.innerHTML = `
+      <p><strong>FULL NAME:</strong> ${(userObj.fullName||'').toUpperCase()}</p>
+      <p><strong>GENDER:</strong> ${userObj.gender||''}</p>
+      <p><strong>PHONE:</strong> ${userObj.phone||''}</p>
+      <p><strong>EMAIL:</strong> ${userObj.email||''}</p>
+      <p><strong>ADDRESS:</strong> ${(userObj.address||'').toUpperCase()}</p>
+      <p><strong>ID TYPE:</strong> ${userObj.idType||''}</p>
+      <p><strong>ID NUMBER:</strong> ${(userObj.idNumber||'').toUpperCase()}</p>
+      <p><strong>DATE OF LIVING:</strong> ${userObj.dateOfLiving||''}</p>
+      <p><strong>NO. OF GUESTS:</strong> ${userObj.guests||''}</p>
+      <p><strong>RENT/MONTH:</strong> ${userObj.rent||''}</p>
+      <p><strong>ADVANCE:</strong> ${userObj.advance||''}</p>
+      <p><strong>PREV METER:</strong> ${userObj.meter||''}</p>
+      <p><strong>AADHAAR IMAGE:</strong><br>${userObj.aadhaarURL?`<img src="${userObj.aadhaarURL}" class="img-thumb">`:'Not uploaded'}</p>
+      <p><strong>SIGNATURE IMAGE:</strong><br>${userObj.signatureURL?`<img src="${userObj.signatureURL}" class="img-thumb">`:'Not uploaded'}</p>
+    `;
+    // ensure years
+    const sel = document.getElementById('yearSel');
+    if(userObj.paymentsStatus){
+      for(const y in userObj.paymentsStatus){
+        let found=false;
+        for(const o of sel.options) if(o.value==y) found=true;
+        if(!found){ const op=document.createElement('option'); op.value=op.textContent=y; sel.appendChild(op); }
+      }
+    }
+    buildPayments(userObj, sel.value, ownerMode);
+    show('already');
+  }
+
+  // owner save (update paid statuses)
+  async function ownerSave(){
+    try{
+      if(!CURRENT_REG) return alert('No user selected');
+      const year = document.getElementById('yearSel').value;
+      const rows = Array.from(document.querySelectorAll('#payments tbody tr'));
+      const statuses = rows.map(r => {
+        const cb = r.cells[2].querySelector('input[type="checkbox"]');
+        return (cb && cb.checked) ? 'Paid' : 'Not Paid';
+      });
+      const snap = await get(child(ref(db), `users/${CURRENT_REG}`));
+      if(!snap.exists()) return alert('User not found');
+      const userObj = snap.val();
+      const payments = userObj.paymentsStatus || {};
+      payments[year] = statuses;
+      await update(ref(db, `users/${CURRENT_REG}`), { paymentsStatus: payments });
+      alert('Changes saved for reg ' + CURRENT_REG);
+      CURRENT_USER = Object.assign({}, userObj, { paymentsStatus: payments });
+      buildPayments(CURRENT_USER, year, true);
+    }catch(err){ console.error(err); alert('Save failed: '+(err.message||err)); }
+  }
+  window.ownerSave = ownerSave;
+
+  // logout home
+  function logoutHome(){ CURRENT_REG=null; CURRENT_USER=null; IS_OWNER_MODE=false; document.getElementById('userPanel').classList.add('hidden'); show('home'); }
+  window.logoutHome = logoutHome;
+
+  // owner login -> list users
+  async function ownerLogin(){
+    try{
+      const pass = (document.getElementById('ownerPwd').value||'').trim();
+      if(pass !== OWNER_SECRET){ alert('Incorrect owner password'); return; }
+      const snap = await get(child(ref(db), 'users'));
+      const allDiv = document.getElementById('allUsers'); allDiv.innerHTML='';
+      if(!snap.exists()){ allDiv.innerHTML = '<p class="muted">No users found</p>'; document.getElementById('ownerPanel').classList.remove('hidden'); show('owner'); return; }
+      const users = snap.val();
+      Object.keys(users).sort().forEach(reg=>{
+        const u = users[reg];
+        const el = document.createElement('div'); el.className='user-card';
+        el.innerHTML = `<strong>${(u.fullName||'').toUpperCase()}</strong> — Reg: ${reg}<br><button onclick="openAsOwner('${reg}')">Open / Edit</button>`;
+        allDiv.appendChild(el);
+      });
+      document.getElementById('ownerPanel').classList.remove('hidden');
+      show('owner');
+    }catch(err){ console.error('owner list err', err); alert('Could not load users: '+(err.message||err)); }
+  }
+  window.ownerLogin = ownerLogin;
+
+  async function openAsOwner(reg){
+    try{
+      const snap = await get(child(ref(db), `users/${reg}`));
+      if(!snap.exists()) return alert('Not found');
+      const u = snap.val(); CURRENT_REG = reg; CURRENT_USER = u; openUser(u, true);
+    }catch(err){ console.error(err); alert('Open failed: '+(err.message||err)); }
+  }
+  window.openAsOwner = openAsOwner;
+
+  // year selector change rebuild
+  document.getElementById('yearSel').addEventListener('change', ()=> {
+    if(!CURRENT_USER) return;
+    buildPayments(CURRENT_USER, document.getElementById('yearSel').value, IS_OWNER_MODE);
+  });
+
+  // helper: send WhatsApp (owner number)
+  function sendWhatsApp(reg){
+    if(!reg) return alert('No registration to send');
+    const uName = document.getElementById('fullName').value || '';
+    const phone = document.getElementById('phone').value || '';
+    const txt = encodeURIComponent(`JP Residency - New Reg\nReg: ${reg}\nName: ${uName}\nPhone: ${phone}`);
+    window.open(`https://wa.me/9942823314?text=${txt}`, '_blank');
+  }
+  window.sendWhatsApp = sendWhatsApp;
+
+  // expose some functions globally
+  window.registerSubmit = registerSubmit;
+  window.alreadyLogin = alreadyLogin;
+  window.ownerLogin = ownerLogin;
+  window.ownerSave = ownerSave;
+
+  // initial
+  show('home');
+
+</script>
+</body>
+</html>
